@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mis Pagos</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+background: #0d0d1a;
+color: #e0e0f0;
+font-family: ‘Segoe UI’, system-ui, sans-serif;
+min-height: 100vh;
+padding: 24px 16px 40px;
+}
+
+header {
+text-align: center;
+margin-bottom: 28px;
+}
+
+header h1 {
+font-size: 1.3rem;
+font-weight: 700;
+color: #fff;
+letter-spacing: 0.04em;
+}
+
+#clock {
+font-size: 0.8rem;
+color: #6a6a9a;
+margin-top: 4px;
+}
+
+.cards {
+display: flex;
+flex-direction: column;
+gap: 16px;
+max-width: 640px;
+margin: 0 auto;
+}
+
+.card {
+background: #14142a;
+border-radius: 16px;
+padding: 18px 20px 20px;
+border: 1px solid #1e1e3a;
+position: relative;
+
+}
+
+.card::before {
+content: ‘’;
+position: absolute;
+top: 0; left: 0; right: 0;
+height: 3px;
+background: var(–accent);
+border-radius: 16px 16px 0 0;
+}
+
+.card-top {
+display: flex;
+justify-content: space-between;
+align-items: flex-start;
+margin-bottom: 14px;
+}
+
+.card-left h2 {
+font-size: 1rem;
+font-weight: 700;
+color: #fff;
+}
+
+.card-left .category {
+font-size: 0.7rem;
+color: #6a6a9a;
+margin-top: 2px;
+text-transform: uppercase;
+letter-spacing: 0.06em;
+}
+
+.card-right { text-align: right; }
+
+.amount {
+font-size: 1.1rem;
+font-weight: 800;
+color: var(–accent);
+}
+
+.due-date {
+font-size: 0.72rem;
+color: #6a6a9a;
+margin-top: 2px;
+}
+
+.bar-wrap {
+position: relative;
+height: 10px;
+background: #1e1e3a;
+border-radius: 99px;
+margin-bottom: 20px;
+overflow: visible;
+}
+
+.bar-fill {
+height: 100%;
+border-radius: 99px;
+background: var(–accent);
+opacity: 0.22;
+}
+
+.dot {
+position: absolute;
+top: 50%;
+transform: translate(-50%, -50%);
+width: 22px;
+height: 22px;
+border-radius: 50%;
+background: var(–accent);
+box-shadow: 0 0 0 3px #0d0d1a, 0 0 0 5px var(–accent);
+z-index: 10;
+-webkit-transform: translate(-50%, -50%);
+}
+
+@keyframes pulse {
+0%, 100% { box-shadow: 0 0 0 3px #0d0d1a, 0 0 0 5px var(–accent); }
+50%       { box-shadow: 0 0 0 3px #0d0d1a, 0 0 0 8px var(–accent); }
+}
+
+.dot {
+animation: pulse 2s infinite;
+}
+
+.bar-labels {
+display: flex;
+justify-content: space-between;
+font-size: 0.67rem;
+color: #4a4a6a;
+margin-bottom: 20px;
+}
+
+.bottom-row {
+display: flex;
+align-items: center;
+justify-content: space-between;
+flex-wrap: wrap;
+gap: 6px;
+}
+
+.days-badge {
+display: inline-flex;
+align-items: center;
+gap: 5px;
+background: #1e1e3a;
+border: 1px solid var(–accent);
+border-radius: 99px;
+padding: 4px 12px;
+font-size: 0.75rem;
+font-weight: 700;
+color: var(–accent);
+}
+
+.days-badge.urgent {
+background: rgba(255,80,80,0.12);
+border-color: #ff5050;
+color: #ff5050;
+animation: blink 1s infinite;
+}
+
+.days-badge.today-badge {
+background: rgba(255,200,0,0.12);
+border-color: #ffc800;
+color: #ffc800;
+}
+
+@keyframes blink {
+0%,100% { opacity: 1; }
+50%      { opacity: 0.45; }
+}
+
+.tip {
+font-size: 0.68rem;
+color: #4a4a6a;
+font-style: italic;
+}
+
+.section-label {
+font-size: 0.68rem;
+text-transform: uppercase;
+letter-spacing: 0.14em;
+color: #2e2e52;
+text-align: center;
+font-weight: 700;
+padding: 4px 0 2px;
+}
+
+footer {
+text-align: center;
+margin-top: 32px;
+font-size: 0.68rem;
+color: #2a2a4a;
+}
+</style>
+
+</head>
+<body>
+
+<header>
+  <h1>📅 Mis Pagos</h1>
+  <div id="clock"></div>
+</header>
+
+<div class="cards" id="cards"></div>
+
+<footer>El punto avanza cada día automáticamente</footer>
+
+<script>
+function today() {
+  const d = new Date();
+  d.setHours(0,0,0,0);
+  return d;
+}
+
+function daysBetween(a, b) {
+  return Math.round((b - a) / 86400000);
+}
+
+function nextDayOfMonth(day) {
+  const now = today();
+  let d = new Date(now.getFullYear(), now.getMonth(), day);
+  if (d <= now) d = new Date(now.getFullYear(), now.getMonth() + 1, day);
+  return d;
+}
+
+function prevDayOfMonth(day) {
+  const now = today();
+  let d = new Date(now.getFullYear(), now.getMonth(), day);
+  if (d > now) d = new Date(now.getFullYear(), now.getMonth() - 1, day);
+  return d;
+}
+
+function storioPrestamoNext() {
+  const now = today();
+  const yr = now.getFullYear(), mo = now.getMonth();
+  const candidates = [
+    new Date(yr, mo, 15),
+    new Date(yr, mo, 30),
+    new Date(yr, mo + 1, 15),
+    new Date(yr, mo + 1, 30),
+  ].filter(d => d > now).sort((a,b) => a - b);
+  return candidates[0];
+}
+
+function storioPrestamoPrev() {
+  const now = today();
+  const yr = now.getFullYear(), mo = now.getMonth();
+  const candidates = [
+    new Date(yr, mo - 1, 15),
+    new Date(yr, mo - 1, 30),
+    new Date(yr, mo, 15),
+    new Date(yr, mo, 30),
+  ].filter(d => d <= now).sort((a,b) => b - a);
+  return candidates[0];
+}
+
+function fmtDate(d) {
+  const days   = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+  const months = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+  return `${days[d.getDay()]} ${d.getDate()} ${months[d.getMonth()]}`;
+}
+
+const PAYMENTS = [
+  {
+    name: "Deuda con el Tío",
+    category: "Deuda · fecha límite fija",
+    amount: "$10,000",
+    accent: "#ff9f43",
+    getNext: () => new Date(2026, 4, 10),
+    getPrev: () => new Date(2026, 2, 18),
+    group: "deuda",
+  },
+  {
+    name: "Préstamo Stori",
+    category: "Deuda · días 15 y 30",
+    amount: "$1,500",
+    accent: "#e05de0",
+    getNext: storioPrestamoNext,
+    getPrev: storioPrestamoPrev,
+    group: "deuda",
+  },
+  {
+    name: "Tarjeta Stori",
+    category: "Deuda · día 15 de cada mes",
+    amount: "$9,710",
+    accent: "#ff6b6b",
+    getNext: () => nextDayOfMonth(15),
+    getPrev: () => prevDayOfMonth(15),
+    group: "deuda",
+  },
+  {
+    name: "Mercado Pago",
+    category: "Deuda · día 7 de cada mes",
+    amount: "$2,343",
+    accent: "#4db8ff",
+    getNext: () => nextDayOfMonth(7),
+    getPrev: () => prevDayOfMonth(7),
+    group: "deuda",
+  },
+  {
+    name: "BJJ",
+    category: "Servicio · día 15 de cada mes",
+    amount: "$700",
+    accent: "#a29bfe",
+    getNext: () => nextDayOfMonth(15),
+    getPrev: () => prevDayOfMonth(15),
+    group: "servicio",
+  },
+  {
+    name: "Telcel",
+    category: "Servicio · día 28 de cada mes",
+    amount: "$560",
+    accent: "#26de81",
+    getNext: () => nextDayOfMonth(28),
+    getPrev: () => prevDayOfMonth(28),
+    group: "servicio",
+  },
+];
+
+function render() {
+  const container = document.getElementById('cards');
+  container.innerHTML = '';
+  let lastGroup = null;
+
+  PAYMENTS.forEach(p => {
+    const now      = today();
+    const next     = p.getNext();
+    const prev     = p.getPrev();
+    const daysLeft = daysBetween(now, next);
+    const total    = Math.max(daysBetween(prev, next), 1);
+    const elapsed  = daysBetween(prev, now);
+    const progress = Math.min(Math.max(elapsed / total, 0.03), 0.97);
+
+    if (p.group !== lastGroup) {
+      const sep = document.createElement('div');
+      sep.className = 'section-label';
+      sep.textContent = p.group === 'deuda' ? '— Deudas —' : '— Servicios —';
+      container.appendChild(sep);
+      lastGroup = p.group;
+    }
+
+    let badgeClass = 'days-badge';
+    let icon = '⏳';
+    let label = `Faltan ${daysLeft} días`;
+    if (daysLeft === 0)     { badgeClass += ' today-badge'; icon = '🔴'; label = '¡Vence hoy!'; }
+    else if (daysLeft <= 3) { badgeClass += ' urgent';      icon = '⚠️'; label = `¡Faltan ${daysLeft} día${daysLeft > 1 ? 's' : ''}!`; }
+    else if (daysLeft === 1){ label = '¡Mañana!'; }
+
+    const tip = daysLeft <= 7 && daysLeft > 0
+      ? `💡 Separa ${p.amount} esta semana`
+      : '';
+
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.style.setProperty('--accent', p.accent);
+    card.innerHTML = `
+      <div class="card-top">
+        <div class="card-left">
+          <h2>${p.name}</h2>
+          <div class="category">${p.category}</div>
+        </div>
+        <div class="card-right">
+          <div class="amount">${p.amount}</div>
+          <div class="due-date">Vence ${fmtDate(next)}</div>
+        </div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-fill" style="width:${progress*100}%"></div>
+        <div class="dot" style="left:${progress*100}%"></div>
+      </div>
+      <div class="bar-labels">
+        <span>${fmtDate(prev)}</span>
+        <span>${fmtDate(next)}</span>
+      </div>
+      <div class="bottom-row">
+        <span class="${badgeClass}">${icon} ${label}</span>
+        ${tip ? `<span class="tip">${tip}</span>` : ''}
+      </div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+function updateClock() {
+  document.getElementById('clock').textContent =
+    new Date().toLocaleDateString('es-MX', {
+      weekday:'long', year:'numeric', month:'long', day:'numeric'
+    });
+}
+
+render();
+updateClock();
+setInterval(updateClock, 60000);
+
+// Re-render at midnight
+function scheduleNextDay() {
+  const now = new Date();
+  const msToMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()+1) - now;
+  setTimeout(() => { render(); scheduleNextDay(); }, msToMidnight);
+}
+scheduleNextDay();
+</script>
+
+</body>
+</html>
